@@ -1,0 +1,22 @@
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# IDE virtual files
+*__virtual.html
+
+# Local SQLite databases & leftover archives
+*.db
+*.db-shm
+*.db-wal
+/CinemaDb
+/RentalDb
+/tp1
+/hh
+
+# User secrets / local overrides
+secrets.json

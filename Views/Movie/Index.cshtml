@@ -1,0 +1,119 @@
+@model tp1.ViewModels.MovieIndexViewModel
+@{
+    ViewData["Title"] = "Films";
+    var nextNameSort = (Model.SortOrder == "name_asc" || string.IsNullOrEmpty(Model.SortOrder)) ? "name_desc" : "name_asc";
+    var nextGenreSort = Model.SortOrder == "genre_asc" ? "genre_desc" : "genre_asc";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Catalogue des films</h1>
+    <a asp-action="Create" class="btn btn-primary">Ajouter un film</a>
+</div>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <label for="keyword" class="form-label">Mot-clé</label>
+        <input id="keyword" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Rechercher un film..." />
+    </div>
+    <div class="col-md-3">
+        <label for="genreId" class="form-label">Genre</label>
+        <select id="genreId" name="genreId" class="form-select">
+            <option value="">Tous les genres</option>
+            @foreach (var g in Model.Genres)
+            {
+                <option value="@g.Id" selected="@(Model.SelectedGenreId == g.Id)">@g.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <div class="form-check mb-2">
+            <input id="onlyAvailable" name="onlyAvailable" type="checkbox" value="true" checked="@Model.OnlyAvailable" class="form-check-input" />
+            <label for="onlyAvailable" class="form-check-label">Disponibles uniquement</label>
+        </div>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Filtrer</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>
+                <a asp-action="Index"
+                   asp-route-keyword="@Model.Keyword"
+                   asp-route-genreId="@Model.SelectedGenreId"
+                   asp-route-onlyAvailable="@Model.OnlyAvailable"
+                   asp-route-sortOrder="@nextNameSort"
+                   asp-route-page="1"
+                   asp-route-pageSize="@Model.PageSize">
+                    Titre @(Model.SortOrder == "name_desc" || Model.SortOrder == "desc" ? "▼" : "▲")
+                </a>
+            </th>
+            <th>
+                <a asp-action="Index"
+                   asp-route-keyword="@Model.Keyword"
+                   asp-route-genreId="@Model.SelectedGenreId"
+                   asp-route-onlyAvailable="@Model.OnlyAvailable"
+                   asp-route-sortOrder="@nextGenreSort"
+                   asp-route-page="1"
+                   asp-route-pageSize="@Model.PageSize">
+                    Genre @(Model.SortOrder == "genre_desc" ? "▼" : Model.SortOrder == "genre_asc" ? "▲" : "")
+                </a>
+            </th>
+            <th>Disponibilité</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var movie in Model.Movies)
+        {
+            <tr>
+                <td>@movie.Name</td>
+                <td>@(movie.Genre?.Name ?? "-")</td>
+                <td>
+                    @if (movie.IsAvailable)
+                    {
+                        <span class="badge bg-success">Disponible</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Loué</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@movie.Id" class="btn btn-sm btn-outline-info">Détails &amp; Avis</a>
+                    <a asp-action="Edit" asp-route-id="@movie.Id" class="btn btn-sm btn-outline-warning">Modifier</a>
+                    <a asp-action="Delete" asp-route-id="@movie.Id" class="btn btn-sm btn-outline-danger">Supprimer</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<nav aria-label="Pagination des films" class="d-flex justify-content-between align-items-center">
+    <span>Page @Model.CurrentPage sur @Model.TotalPages (@Model.TotalCount films)</span>
+    <ul class="pagination mb-0">
+        <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+            <a class="page-link"
+               asp-action="Index"
+               asp-route-keyword="@Model.Keyword"
+               asp-route-genreId="@Model.SelectedGenreId"
+               asp-route-onlyAvailable="@Model.OnlyAvailable"
+               asp-route-sortOrder="@Model.SortOrder"
+               asp-route-page="@(Model.CurrentPage - 1)"
+               asp-route-pageSize="@Model.PageSize">Précédent</a>
+        </li>
+        <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+            <a class="page-link"
+               asp-action="Index"
+               asp-route-keyword="@Model.Keyword"
+               asp-route-genreId="@Model.SelectedGenreId"
+               asp-route-onlyAvailable="@Model.OnlyAvailable"
+               asp-route-sortOrder="@Model.SortOrder"
+               asp-route-page="@(Model.CurrentPage + 1)"
+               asp-route-pageSize="@Model.PageSize">Suivant</a>
+        </li>
+    </ul>
+</nav>

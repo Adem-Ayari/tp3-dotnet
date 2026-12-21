@@ -1,0 +1,179 @@
+@model tp1.ViewModels.ReviewIndexViewModel
+@{
+    ViewData["Title"] = "Avis des clients (MongoDB)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Avis des clients</h1>
+    <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
+        <label for="filterMovieId" class="form-label mb-0 text-nowrap">Filtrer par film :</label>
+        <select id="filterMovieId" name="movieId" class="form-select" onchange="this.form.submit()">
+            <option value="">Tous les films</option>
+            @foreach (var movie in Model.Movies)
+            {
+                <option value="@movie.Id" selected="@(Model.SelectedMovieId == movie.Id)">@movie.Name</option>
+            }
+        </select>
+        @if (Model.SelectedMovieId.HasValue)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Réinitialiser</a>
+        }
+    </form>
+</div>
+
+@if (TempData["ReviewError"] is string reviewError)
+{
+    <div class="alert alert-danger">@reviewError</div>
+}
+@if (TempData["ReviewSuccess"] is string reviewSuccess)
+{
+    <div class="alert alert-success">@reviewSuccess</div>
+}
+@if (!string.IsNullOrEmpty(Model.MongoWarning))
+{
+    <div class="alert alert-warning">@Model.MongoWarning</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+            <strong>Nombre d'avis :</strong> @Model.Reviews.Count
+        </div>
+        <div>
+            <strong>Note moyenne :</strong>
+            @if (Model.AverageRating.HasValue)
+            {
+                <span class="badge bg-warning text-dark fs-6">@Model.AverageRating.Value / 5</span>
+            }
+            else
+            {
+                <span class="text-muted">Aucune note</span>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <h3>Liste des avis</h3>
+        @if (Model.Reviews.Count == 0)
+        {
+            <p class="text-muted">Aucun avis trouvé.</p>
+        }
+        else
+        {
+            @foreach (var review in Model.Reviews)
+            {
+                var movieTitle = Model.MovieNames.TryGetValue(review.MovieId, out var mName)
+                    ? mName
+                    : $"Film #{review.MovieId}";
+                var customerName = Model.CustomerNames.TryGetValue(review.CustomerId, out var cName)
+                    ? cName
+                    : $"Client #{review.CustomerId}";
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h5 class="card-title mb-1">
+                                    <a asp-controller="Movie" asp-action="Details" asp-route-id="@review.MovieId">@movieTitle</a>
+                                </h5>
+                                <small class="text-muted">Par @customerName · @review.CreatedAt.ToLocalTime().ToString("g")</small>
+                            </div>
+                            <span class="badge bg-warning text-dark">@review.Rating / 5</span>
+                        </div>
+
+                        <div class="mt-2">
+                            @if (review.IsSpoiler == true)
+                            {
+                                <span class="badge bg-danger me-1">Spoiler</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(review.Language))
+                            {
+                                <span class="badge bg-info text-dark me-1">@review.Language</span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(review.Comment))
+                        {
+                            <p class="mt-2 mb-2">@review.Comment</p>
+                        }
+
+                        @if (review.Tags is { Count: > 0 })
+                        {
+                            <div class="mb-2">
+                                @foreach (var tag in review.Tags)
+                                {
+                                    <span class="badge bg-light text-dark border me-1">#@tag</span>
+                                }
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(review.Id))
+                        {
+                            <form asp-action="Delete" method="post" class="mt-2">
+                                <input type="hidden" name="id" value="@review.Id" />
+                                <input type="hidden" name="movieId" value="@Model.SelectedMovieId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="col-md-5">
+        <h3>Donner un avis</h3>
+        <form asp-action="Create" method="post" class="card card-body">
+            <input type="hidden" name="returnToReviews" value="true" />
+
+            <div class="mb-3">
+                <label for="movieId" class="form-label">Film</label>
+                <select id="movieId" name="movieId" class="form-select" required>
+                    @foreach (var movie in Model.Movies)
+                    {
+                        <option value="@movie.Id" selected="@(Model.SelectedMovieId == movie.Id)">@movie.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="customerId" class="form-label">Client</label>
+                <select id="customerId" name="customerId" class="form-select" required>
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <option value="@customer.Id">@customer.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="rating" class="form-label">Note (1 à 5)</label>
+                <input id="rating" name="rating" type="number" min="1" max="5" value="5" class="form-control" required />
+            </div>
+
+            <div class="mb-3">
+                <label for="comment" class="form-label">Commentaire</label>
+                <textarea id="comment" name="comment" rows="3" class="form-control"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="tags" class="form-label">Étiquettes (séparées par des virgules)</label>
+                <input id="tags" name="tags" class="form-control" placeholder="ex: Sci-Fi, Suspense" />
+            </div>
+
+            <div class="mb-3">
+                <label for="language" class="form-label">Langue (optionnel)</label>
+                <input id="language" name="language" class="form-control" placeholder="fr, en..." />
+            </div>
+
+            <div class="form-check mb-3">
+                <input id="isSpoiler" name="isSpoiler" type="checkbox" value="true" class="form-check-input" />
+                <label for="isSpoiler" class="form-check-label">Contient un spoiler</label>
+            </div>
+
+            <button type="submit" class="btn btn-success">Publier l'avis</button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,146 @@
+@model tp1.ViewModels.MovieDetailsViewModel
+@{
+    ViewData["Title"] = Model.Movie.Name;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>@Model.Movie.Name</h1>
+    <a asp-action="Index" class="btn btn-secondary">Retour au catalogue</a>
+</div>
+
+@if (TempData["ReviewError"] is string reviewError)
+{
+    <div class="alert alert-danger">@reviewError</div>
+}
+@if (TempData["ReviewSuccess"] is string reviewSuccess)
+{
+    <div class="alert alert-success">@reviewSuccess</div>
+}
+@if (!string.IsNullOrEmpty(Model.MongoWarning))
+{
+    <div class="alert alert-warning">@Model.MongoWarning</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Genre</dt>
+            <dd class="col-sm-9">@(Model.Movie.Genre?.Name ?? "-")</dd>
+
+            <dt class="col-sm-3">Disponibilité</dt>
+            <dd class="col-sm-9">
+                @if (Model.Movie.IsAvailable)
+                {
+                    <span class="badge bg-success">Disponible</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Loué</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Note moyenne</dt>
+            <dd class="col-sm-9">
+                @if (Model.AverageRating.HasValue)
+                {
+                    <strong>@Model.AverageRating.Value / 5</strong>
+                    <span class="text-muted">(@Model.ReviewCount avis)</span>
+                }
+                else
+                {
+                    <span class="text-muted">Aucun avis pour le moment</span>
+                }
+            </dd>
+        </dl>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <h3>Avis des clients</h3>
+        @if (Model.Reviews.Count == 0)
+        {
+            <p class="text-muted">Aucun avis publié pour ce film.</p>
+        }
+        else
+        {
+            @foreach (var review in Model.Reviews)
+            {
+                var reviewer = Model.Customers.FirstOrDefault(c => c.Id == review.CustomerId)?.Name ?? $"Client #{review.CustomerId}";
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <strong>@reviewer</strong>
+                            <span class="badge bg-warning text-dark">@review.Rating / 5</span>
+                        </div>
+                        @if (review.IsSpoiler == true)
+                        {
+                            <span class="badge bg-danger my-1">Spoiler</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(review.Language))
+                        {
+                            <span class="badge bg-info text-dark my-1">@review.Language</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(review.Comment))
+                        {
+                            <p class="mt-2 mb-2">@review.Comment</p>
+                        }
+                        @if (review.Tags is { Count: > 0 })
+                        {
+                            <div>
+                                @foreach (var tag in review.Tags)
+                                {
+                                    <span class="badge bg-light text-dark border me-1">#@tag</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="col-md-5">
+        <h3>Donner un avis</h3>
+        <form asp-controller="Review" asp-action="Create" method="post" class="card card-body">
+            <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+
+            <div class="mb-3">
+                <label for="reviewCustomerId" class="form-label">Client</label>
+                <select id="reviewCustomerId" name="customerId" class="form-select" required>
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <option value="@customer.Id">@customer.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="rating" class="form-label">Note (1 à 5)</label>
+                <input id="rating" name="rating" type="number" min="1" max="5" value="5" class="form-control" required />
+            </div>
+
+            <div class="mb-3">
+                <label for="comment" class="form-label">Commentaire</label>
+                <textarea id="comment" name="comment" rows="3" class="form-control"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="tags" class="form-label">Étiquettes (séparées par des virgules)</label>
+                <input id="tags" name="tags" class="form-control" placeholder="ex: Sci-Fi, Suspense" />
+            </div>
+
+            <div class="mb-3">
+                <label for="language" class="form-label">Langue (optionnel)</label>
+                <input id="language" name="language" class="form-control" placeholder="fr, en..." />
+            </div>
+
+            <div class="form-check mb-3">
+                <input id="isSpoiler" name="isSpoiler" type="checkbox" value="true" class="form-check-input" />
+                <label for="isSpoiler" class="form-check-label">Contient un spoiler</label>
+            </div>
+
+            <button type="submit" class="btn btn-success">Publier l'avis</button>
+        </form>
+    </div>
+</div>

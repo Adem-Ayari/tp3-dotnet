@@ -1,0 +1,42 @@
+@model IEnumerable<tp1.Models.Genre>
+@{
+    ViewData["Title"] = "Genres";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Genres</h1>
+    <a asp-action="Create" class="btn btn-primary">Ajouter un genre</a>
+</div>
+
+@if (TempData["GenreError"] is string genreError)
+{
+    <div class="alert alert-danger">@genreError</div>
+}
+@if (TempData["GenreSuccess"] is string genreSuccess)
+{
+    <div class="alert alert-success">@genreSuccess</div>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Id</th>
+            <th>Nom</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var genre in Model)
+        {
+            <tr>
+                <td>@genre.Id</td>
+                <td>@genre.Name</td>
+                <td>
+                    <form asp-action="Delete" asp-route-id="@genre.Id" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
